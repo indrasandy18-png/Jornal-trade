@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trade Journal — 30 Day Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0a0a0f; color: #e0e0e0; font-family: 'IBM Plex Mono', 'Courier New', monospace; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #111; }
+  ::-webkit-scrollbar-thumb { background: #f0b429; border-radius: 2px; }
+
+  /* Layout */
+  #app { min-height: 100vh; }
+  .header { background: #060609; border-bottom: 1px solid #1a1a2a; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .header-left h1 { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 4px; color: #f0b429; line-height: 1; }
+  .header-left p { font-size: 10px; color: #444; letter-spacing: 2px; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  #save-status { font-size: 10px; letter-spacing: 1px; cursor: default; }
+  .progress-banner { background: #0d0d15; border-bottom: 1px solid #1a1a2a; padding: 16px 24px; }
+  .progress-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px; }
+  .progress-label { font-size: 10px; color: #555; letter-spacing: 2px; text-transform: uppercase; }
+  #current-capital { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 2px; line-height: 1; }
+  .progress-target { text-align: right; }
+  .progress-target span:first-child { display: block; font-size: 10px; color: #555; letter-spacing: 1px; }
+  #progress-pct { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: #f0b429; letter-spacing: 2px; }
+  .progress-bar { height: 6px; background: #1a1a2a; border-radius: 3px; overflow: hidden; }
+  #progress-fill { height: 100%; background: linear-gradient(90deg, #f0b429, #ff8c00); border-radius: 3px; transition: width 0.6s ease; }
+
+  /* Tabs */
+  .tabs { background: #060609; border-bottom: 1px solid #1a1a2a; padding: 0 24px; display: flex; }
+  .tab-btn { background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; padding: 10px 20px; color: #555; transition: all 0.2s; }
+  .tab-btn.active { color: #f0b429; border-bottom-color: #f0b429; }
+  .tab-btn:hover:not(.active) { color: #888; }
+
+  /* Content */
+  .content { padding: 24px; max-width: 960px; margin: 0 auto; }
+  .tab-panel { display: none; animation: fadein 0.3s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadein { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  /* Stat grid */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: #111118; border: 1px solid #1e1e2e; padding: 20px; border-radius: 4px; transition: border-color 0.2s; }
+  .stat-card:hover { border-color: #f0b429; }
+  .stat-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #555; margin-bottom: 6px; }
+  .stat-value { font-size: 15px; font-weight: 600; }
+
+  /* Trades table */
+  .section-label { font-size: 10px; color: #444; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+  .trade-row { display: grid; grid-template-columns: 85px 100px 56px 42px 1fr 90px 110px 95px; gap: 10px; align-items: center; font-size: 12px; border-bottom: 1px solid #1a1a2a; padding: 12px 0; transition: background 0.15s; }
+  .trade-row:hover { background: #111118; }
+  .trade-date { color: #555; }
+  .pair-tag { display: inline-block; background: rgba(240,180,41,0.1); color: #f0b429; border: 1px solid rgba(240,180,41,0.3); padding: 1px 8px; border-radius: 2px; font-size: 11px; }
+  .long-tag { color: #00c864; font-size: 11px; font-weight: 600; }
+  .short-tag { color: #ff4444; font-size: 11px; font-weight: 600; }
+  .badge { padding: 2px 10px; border-radius: 2px; font-size: 10px; letter-spacing: 1px; }
+  .badge-win { background: rgba(0,200,100,0.15); color: #00c864; border: 1px solid rgba(0,200,100,0.3); }
+  .badge-loss { background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid rgba(255,68,68,0.3); }
+  .badge-be { background: rgba(200,200,200,0.1); color: #aaa; border: 1px solid rgba(200,200,200,0.2); }
+  .trade-notes { color: #444; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trade-pnl { font-weight: 600; font-size: 12px; }
+  .trade-actions { display: flex; gap: 5px; }
+  .empty-state { text-align: center; padding: 60px 20px; color: #2a2a3a; }
+  .empty-state .emoji { font-size: 48px; margin-bottom: 16px; }
+  .empty-state p { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #333; }
+
+  /* Weekly bars */
+  .week-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .week-bar-wrap { height: 40px; background: #1a1a2a; border-radius: 2px; position: relative; overflow: hidden; margin: 10px 0; }
+  .week-fill-pos { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg,#f0b429,#ff8c00); border-radius: 2px 2px 0 0; }
+  .week-fill-neg { position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(180deg,#ff4444,#cc2222); border-radius: 0 0 2px 2px; }
+
+  /* Pair table */
+  .pair-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1a1a2a; }
+
+  /* Rules */
+  .rule-section { margin-bottom: 22px; }
+  .rule-title { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 3px; margin-bottom: 10px; }
+  .rule-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #1a1a2a; font-size: 12px; color: #888; }
+  .rule-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+  .alloc-box { padding: 16px; background: #111118; border: 1px solid #1e1e2e; border-radius: 4px; margin-top: 8px; }
+  .alloc-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; text-align: center; margin-top: 12px; }
+
+  /* Buttons */
+  .btn-primary { background: #f0b429; color: #0a0a0f; border: none; padding: 10px 24px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; border-radius: 2px; transition: all 0.2s; }
+  .btn-primary:hover { background: #ffc93c; transform: translateY(-1px); }
+  .btn-ghost { background: none; border: 1px solid #2a2a3a; color: #888; padding: 6px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; cursor: pointer; border-radius: 2px; transition: all 0.2s; }
+  .btn-ghost:hover { border-color: #f0b429; color: #f0b429; }
+  .btn-del { background: none; border: 1px solid #2a2a3a; color: #ff4444; padding: 6px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; cursor: pointer; border-radius: 2px; transition: all 0.2s; }
+  .btn-del:hover { background: #ff4444; color: #fff; border-color: #ff4444; }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: #0d0d15; border: 1px solid #2a2a3a; border-radius: 4px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 28px; }
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 3px; color: #f0b429; margin-bottom: 20px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { margin-bottom: 0; }
+  .form-group.full { grid-column: 1 / -1; }
+  .input-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #555; margin-bottom: 6px; display: block; }
+  .input-field { background: #0d0d15; border: 1px solid #2a2a3a; color: #e0e0e0; padding: 10px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; width: 100%; border-radius: 2px; outline: none; transition: border-color 0.2s; }
+  .input-field:focus { border-color: #f0b429; }
+  select.input-field { appearance: none; cursor: pointer; }
+  textarea.input-field { resize: vertical; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .trade-row { grid-template-columns: 70px 80px 50px 1fr 80px; }
+    .trade-row .trade-lev, .trade-row .trade-notes, .trade-row .trade-actions { display: none; }
+    .trade-row .trade-actions { display: flex; }
+    .form-grid { grid-template-columns: 1fr; }
+    .week-grid { grid-template-columns: repeat(2,1fr); }
+    .alloc-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>TRADE JOURNAL</h1>
+      <p>30-DAY CHALLENGE • 2JT → 10JT</p>
+    </div>
+    <div class="header-right">
+      <span id="save-status" style="color:#00c864;">● Tersimpan</span>
+      <button class="btn-primary" onclick="openModal()">+ New Trade</button>
+    </div>
+  </div>
+
+  <!-- Progress Banner -->
+  <div class="progress-banner">
+    <div class="progress-top">
+      <div>
+        <div class="progress-label">Modal Saat Ini</div>
+        <div id="current-capital" style="color:#f0b429;">Rp 1.400.000</div>
+      </div>
+      <div class="progress-target">
+        <span>TARGET: Rp 10.000.000</span>
+        <span id="progress-pct">14.0%</span>
+      </div>
+    </div>
+    <div class="progress-bar"><div id="progress-fill" style="width:14%"></div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('journal')">📋 Journal</button>
+    <button class="tab-btn" onclick="switchTab('stats')">📊 Stats</button>
+    <button class="tab-btn" onclick="switchTab('rules')">⚡ Rules</button>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- JOURNAL TAB -->
+    <div id="tab-journal" class="tab-panel active">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total Trades</div><div class="stat-value" id="s-total" style="color:#e0e0e0;">0</div></div>
+        <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value" id="s-wr" style="color:#555;">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total P&L</div><div class="stat-value" id="s-pnl" style="color:#555;">Rp 0</div></div>
+        <div class="stat-card"><div class="stat-label">Return</div><div class="stat-value" id="s-ret" style="color:#555;">0.00%</div></div>
+      </div>
+      <div id="trade-list"></div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="tab-stats" class="tab-panel">
+      <div class="stat-grid-2">
+        <div class="stat-card"><div class="stat-label">Modal Awal</div><div class="stat-value" style="color:#f0b429;">Rp 1.400.000</div></div>
+        <div class="stat-card"><div class="stat-label">Modal Sekarang</div><div class="stat-value" id="st-cap" style="color:#f0b429;">Rp 1.400.000</div></div>
+        <div class="stat-card"><div class="stat-label">Biggest Win</div><div class="stat-value" id="st-bw" style="color:#00c864;">—</div></div>
+        <div class="stat-card"><div class="stat-label">Biggest Loss</div><div class="stat-value" id="st-bl" style="color:#ff4444;">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total Wins</div><div class="stat-value" id="st-wins" style="color:#00c864;">0 trade</div></div>
+        <div class="stat-card"><div class="stat-label">Total Losses</div><div class="stat-value" id="st-losses" style="color:#ff4444;">0 trade</div></div>
+      </div>
+      <div class="section-label">Weekly Breakdown</div>
+      <div class="week-grid" id="week-grid"></div>
+      <div id="pair-section"></div>
+    </div>
+
+    <!-- RULES TAB -->
+    <div id="tab-rules" class="tab-panel">
+      <div class="rule-section">
+        <div class="rule-title" style="color:#f0b429;">⚡ ATURAN BESI</div>
+        <div class="rule-item"><div class="rule-dot" style="background:#f0b429"></div><span>Max 1 trade = Rp 280.000 (20% dari trading capital)</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#f0b429"></div><span>Max 3 posisi terbuka bersamaan</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#f0b429"></div><span>Stop Loss WAJIB dipasang sebelum entry — tidak boleh digeser</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#f0b429"></div><span>Leverage 10x untuk setup biasa, 20x hanya jika sangat yakin</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#f0b429"></div><span>Target harian +5–8%. Jika sudah tercapai, STOP trading hari itu</span></div>
+      </div>
+      <div class="rule-section">
+        <div class="rule-title" style="color:#ff4444;">🔴 STOP TRADING JIKA...</div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Loss 3 trade berturut-turut → Stop hari itu</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Modal harian turun -15% → Stop hari itu</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Trading capital turun 40% dalam seminggu → Stop minggu itu</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Kamu merasa emosi, marah, atau panik → Stop sekarang</span></div>
+      </div>
+      <div class="rule-section">
+        <div class="rule-title" style="color:#ff4444;">🚫 DILARANG KERAS</div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Revenge trading setelah loss</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Geser stop loss supaya tidak kena</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Tambah posisi saat sedang floating loss (averaging down)</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>Buka posisi baru lewat jam 10 malam</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#ff4444"></div><span>All-in dalam 1 trade</span></div>
+      </div>
+      <div class="rule-section">
+        <div class="rule-title" style="color:#00c864;">✅ RUTINITAS HARIAN</div>
+        <div class="rule-item"><div class="rule-dot" style="background:#00c864"></div><span>Pagi: Cek market sentiment + berita besar sebelum trading</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#00c864"></div><span>Saat entry: Pasang SL & TP langsung, lalu tinggalkan</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#00c864"></div><span>Jangan pantau chart terus-menerus — merusak psikologi</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#00c864"></div><span>Malam: Catat semua trade di journal ini</span></div>
+        <div class="rule-item"><div class="rule-dot" style="background:#00c864"></div><span>Evaluasi mingguan: Review apa yang salah dan benar</span></div>
+      </div>
+      <div class="alloc-box">
+        <div class="stat-label">Modal Allocation</div>
+        <div class="alloc-grid">
+          <div><div style="font-size:14px;font-weight:600;color:#f0b429;">Rp 1.400.000</div><div style="font-size:10px;color:#444;margin-top:4px;">Trading Capital (70%)</div></div>
+          <div><div style="font-size:14px;font-weight:600;color:#888;">Rp 400.000</div><div style="font-size:10px;color:#444;margin-top:4px;">Reserve (20%)</div></div>
+          <div><div style="font-size:14px;font-weight:600;color:#555;">Rp 200.000</div><div style="font-size:10px;color:#444;margin-top:4px;">Untouchable (10%)</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .content -->
+</div><!-- end #app -->
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">➕ Catat Trade Baru</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="input-label">Tanggal</label>
+        <input type="date" class="input-field" id="f-date">
+      </div>
+      <div class="form-group">
+        <label class="input-label">Pair</label>
+        <input type="text" class="input-field" id="f-pair" placeholder="PYTH/USDT">
+      </div>
+      <div class="form-group">
+        <label class="input-label">Entry Price</label>
+        <input type="number" step="any" class="input-field" id="f-entry" placeholder="0.0481">
+      </div>
+      <div class="form-group">
+        <label class="input-label">Exit Price</label>
+        <input type="number" step="any" class="input-field" id="f-exit" placeholder="0.0430">
+      </div>
+      <div class="form-group">
+        <label class="input-label">Stop Loss</label>
+        <input type="number" step="any" class="input-field" id="f-sl" placeholder="0.0530">
+      </div>
+      <div class="form-group">
+        <label class="input-label">Take Profit</label>
+        <input type="number" step="any" class="input-field" id="f-tp" placeholder="0.0400">
+      </div>
+      <div class="form-group">
+        <label class="input-label">Arah</label>
+        <select class="input-field" id="f-direction">
+          <option value="LONG">LONG</option>
+          <option value="SHORT">SHORT</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="input-label">Leverage</label>
+        <select class="input-field" id="f-leverage">
+          <option>3</option><option>5</option><option>7</option>
+          <option value="10" selected>10</option>
+          <option>15</option><option>20</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="input-label">Hasil</label>
+        <select class="input-field" id="f-result">
+          <option value="WIN">WIN</option>
+          <option value="LOSS">LOSS</option>
+          <option value="BREAKEVEN">BREAKEVEN</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="input-label">P&L (Rp) — +profit / -loss</label>
+        <input type="number" class="input-field" id="f-pnl" placeholder="+280000">
+      </div>
+      <div class="form-group full">
+        <label class="input-label">Catatan / Alasan Entry</label>
+        <textarea class="input-field" id="f-notes" rows="3" placeholder="Kenapa entry di sini? Setup apa yang terlihat?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal()">Batal</button>
+      <button class="btn-primary" onclick="submitTrade()">Catat Trade</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'tj_trades_v1';
+const INITIAL_CAPITAL = 1400000;
+const START_DATE = new Date('2026-05-16');
+
+let trades = [];
+let editIdx = null;
+let deleteConfirmIdx = null;
+
+// ── Storage ──────────────────────────────────────────────
+function loadTrades() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) trades = p; }
+  } catch(e) { console.warn('Load error', e); }
+}
+
+function saveTrades() {
+  setSaveStatus('saving');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
+    setSaveStatus('saved');
+  } catch(e) {
+    console.warn('Save error', e);
+    setSaveStatus('error');
+  }
+}
+
+function setSaveStatus(s) {
+  const el = document.getElementById('save-status');
+  if (s === 'saved')   { el.textContent = '● Tersimpan';    el.style.color = '#00c864'; el.onclick = null; el.style.cursor = 'default'; }
+  if (s === 'saving')  { el.textContent = '● Menyimpan...'; el.style.color = '#f0b429'; el.onclick = null; }
+  if (s === 'error')   { el.textContent = '● Gagal ↺ Retry'; el.style.color = '#ff4444'; el.style.cursor = 'pointer'; el.onclick = () => saveTrades(); }
+}
+
+// ── Tabs ─────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'stats') renderStats();
+}
+
+// ── Modal ─────────────────────────────────────────────────
+function openModal(idx = null) {
+  editIdx = idx;
+  const t = idx !== null ? trades[idx] : null;
+  document.getElementById('modal-title').textContent = idx !== null ? '✏️ Edit Trade' : '➕ Catat Trade Baru';
+  document.getElementById('f-date').value      = t ? t.date      : new Date().toISOString().slice(0,10);
+  document.getElementById('f-pair').value      = t ? t.pair      : '';
+  document.getElementById('f-entry').value     = t ? t.entry     : '';
+  document.getElementById('f-exit').value      = t ? t.exit      : '';
+  document.getElementById('f-sl').value        = t ? t.sl        : '';
+  document.getElementById('f-tp').value        = t ? t.tp        : '';
+  document.getElementById('f-direction').value = t ? t.direction : 'LONG';
+  document.getElementById('f-leverage').value  = t ? t.leverage  : '10';
+  document.getElementById('f-result').value    = t ? t.result    : 'WIN';
+  document.getElementById('f-pnl').value       = t ? t.pnl       : '';
+  document.getElementById('f-notes').value     = t ? t.notes     : '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  editIdx = null;
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+function submitTrade() {
+  const date  = document.getElementById('f-date').value;
+  const pair  = document.getElementById('f-pair').value.trim().toUpperCase();
+  const entry = document.getElementById('f-entry').value;
+  if (!date || !pair || !entry) { alert('Tanggal, Pair, dan Entry wajib diisi.'); return; }
+  const trade = {
+    date, pair, entry,
+    exit:      document.getElementById('f-exit').value,
+    sl:        document.getElementById('f-sl').value,
+    tp:        document.getElementById('f-tp').value,
+    direction: document.getElementById('f-direction').value,
+    leverage:  document.getElementById('f-leverage').value,
+    result:    document.getElementById('f-result').value,
+    pnl:       document.getElementById('f-pnl').value,
+    notes:     document.getElementById('f-notes').value.trim(),
+  };
+  if (editIdx !== null) { trades[editIdx] = trade; }
+  else { trades.push(trade); }
+  saveTrades();
+  renderAll();
+  closeModal();
+}
+
+function deleteTrade(i) {
+  if (deleteConfirmIdx === i) {
+    trades.splice(i, 1);
+    saveTrades();
+    deleteConfirmIdx = null;
+    renderAll();
+  } else {
+    deleteConfirmIdx = i;
+    renderAll();
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────
+function fRp(v) {
+  if (v === '' || v === null || v === undefined) return '—';
+  return 'Rp ' + Number(v).toLocaleString('id-ID');
+}
+function fPct(v) {
+  const n = Number(v);
+  return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+function getDayNum(dateStr) {
+  if (!dateStr) return 0;
+  const d = new Date(dateStr);
+  return Math.ceil((d - START_DATE) / 86400000) + 1;
+}
+
+// ── Render ────────────────────────────────────────────────
+function renderAll() {
+  const totalPnl = trades.reduce((s,t) => s + (Number(t.pnl)||0), 0);
+  const capital  = INITIAL_CAPITAL + totalPnl;
+  const ret      = ((totalPnl / INITIAL_CAPITAL) * 100).toFixed(2);
+  const wins     = trades.filter(t => t.result === 'WIN').length;
+  const losses   = trades.filter(t => t.result === 'LOSS').length;
+  const wr       = trades.length ? ((wins / trades.length) * 100).toFixed(1) : null;
+  const pct      = Math.min(100, (capital / 10000000) * 100).toFixed(1);
+
+  // Progress banner
+  document.getElementById('current-capital').textContent = fRp(capital);
+  document.getElementById('current-capital').style.color = totalPnl >= 0 ? '#f0b429' : '#ff4444';
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  // Summary stats
+  document.getElementById('s-total').textContent = trades.length;
+  document.getElementById('s-wr').textContent  = wr ? wr + '%' : '—';
+  document.getElementById('s-wr').style.color  = wr ? (Number(wr) >= 50 ? '#00c864' : '#ff4444') : '#555';
+  document.getElementById('s-pnl').textContent = (totalPnl >= 0 ? '+' : '') + fRp(totalPnl);
+  document.getElementById('s-pnl').style.color = totalPnl >= 0 ? '#00c864' : '#ff4444';
+  document.getElementById('s-ret').textContent = fPct(ret);
+  document.getElementById('s-ret').style.color = Number(ret) >= 0 ? '#f0b429' : '#ff4444';
+
+  // Trade list
+  const list = document.getElementById('trade-list');
+  if (trades.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>Belum ada trade. Mulai catat sekarang!</p></div>`;
+    return;
+  }
+  list.innerHTML = `<div class="section-label">${trades.length} Trade Tercatat</div>` +
+    [...trades].reverse().map((t, ri) => {
+      const i = trades.length - 1 - ri;
+      const pnlNum = Number(t.pnl) || 0;
+      const badge = t.result === 'WIN'
+        ? '<span class="badge badge-win">WIN</span>'
+        : t.result === 'LOSS'
+        ? '<span class="badge badge-loss">LOSS</span>'
+        : '<span class="badge badge-be">B/E</span>';
+      const dirTag = t.direction === 'LONG'
+        ? '<span class="long-tag">LONG</span>'
+        : '<span class="short-tag">SHORT</span>';
+      const delBtn = deleteConfirmIdx === i
+        ? `<button class="btn-del" onclick="deleteTrade(${i})">Sure?</button>`
+        : `<button class="btn-del" onclick="deleteTrade(${i})">✕</button>`;
+      return `<div class="trade-row">
+        <span class="trade-date">${t.date}</span>
+        <span><span class="pair-tag">${t.pair}</span></span>
+        <span>${dirTag}</span>
+        <span class="trade-lev" style="color:#555">${t.leverage}x</span>
+        <span class="trade-notes">${t.notes || '—'}</span>
+        <span>${badge}</span>
+        <span class="trade-pnl" style="color:${pnlNum>=0?'#00c864':'#ff4444'}">${t.pnl?(pnlNum>=0?'+':'')+fRp(pnlNum):'—'}</span>
+        <span class="trade-actions">
+          <button class="btn-ghost" onclick="openModal(${i})">Edit</button>
+          ${delBtn}
+        </span>
+      </div>`;
+    }).join('');
+}
+
+function renderStats() {
+  const totalPnl = trades.reduce((s,t) => s + (Number(t.pnl)||0), 0);
+  const capital  = INITIAL_CAPITAL + totalPnl;
+  const wins     = trades.filter(t => t.result === 'WIN').length;
+  const losses   = trades.filter(t => t.result === 'LOSS').length;
+  const pnls     = trades.map(t => Number(t.pnl)||0);
+  const bw = pnls.length ? Math.max(...pnls) : null;
+  const bl = pnls.length ? Math.min(...pnls) : null;
+
+  document.getElementById('st-cap').textContent = fRp(capital);
+  document.getElementById('st-cap').style.color = capital >= INITIAL_CAPITAL ? '#00c864' : '#ff4444';
+  document.getElementById('st-bw').textContent  = bw !== null && bw > 0 ? '+' + fRp(bw) : '—';
+  document.getElementById('st-bl').textContent  = bl !== null && bl < 0 ? fRp(bl) : '—';
+  document.getElementById('st-wins').textContent   = wins + ' trade';
+  document.getElementById('st-losses').textContent = losses + ' trade';
+
+  // Weekly
+  const maxPnl = Math.max(...[1,2,3,4].map(w => {
+    const s=(w-1)*7+1, e=w*7;
+    return Math.abs(trades.filter(t=>{const d=getDayNum(t.date);return d>=s&&d<=e;}).reduce((a,t)=>a+(Number(t.pnl)||0),0));
+  }), 1);
+
+  document.getElementById('week-grid').innerHTML = [1,2,3,4].map(w => {
+    const s=(w-1)*7+1, e=w*7;
+    const wt = trades.filter(t=>{const d=getDayNum(t.date);return d>=s&&d<=e;});
+    const wp = wt.reduce((a,t)=>a+(Number(t.pnl)||0),0);
+    const ww = wt.filter(t=>t.result==='WIN').length;
+    const h  = (Math.abs(wp)/maxPnl*80).toFixed(1);
+    const fill = wp >= 0
+      ? `<div class="week-fill-pos" style="height:${h}%"></div>`
+      : `<div class="week-fill-neg" style="height:${h}%"></div>`;
+    return `<div class="stat-card" style="text-align:center">
+      <div class="stat-label">Week ${w}</div>
+      <div class="week-bar-wrap">${fill}</div>
+      <div style="font-size:12px;font-weight:600;color:${wp>0?'#00c864':wp<0?'#ff4444':'#555'}">${wp!==0?(wp>0?'+':'')+fRp(wp):'—'}</div>
+      <div style="font-size:10px;color:#444;margin-top:4px">${wt.length} trades · ${ww}W</div>
+    </div>`;
+  }).join('');
+
+  // Pair performance
+  const pairMap = {};
+  trades.forEach(t => {
+    if (!t.pair) return;
+    if (!pairMap[t.pair]) pairMap[t.pair] = {pnl:0,count:0,wins:0};
+    pairMap[t.pair].pnl += Number(t.pnl)||0;
+    pairMap[t.pair].count++;
+    if (t.result==='WIN') pairMap[t.pair].wins++;
+  });
+  const pairs = Object.entries(pairMap);
+  document.getElementById('pair-section').innerHTML = pairs.length === 0 ? '' :
+    `<div class="section-label" style="margin-top:24px">Performance per Pair</div>` +
+    pairs.map(([pair,d]) => `<div class="pair-row">
+      <span class="pair-tag">${pair}</span>
+      <span style="font-size:11px;color:#555">${d.count} trades · ${((d.wins/d.count)*100).toFixed(0)}% WR</span>
+      <span style="font-size:13px;font-weight:600;color:${d.pnl>=0?'#00c864':'#ff4444'}">${d.pnl>=0?'+':''}${fRp(d.pnl)}</span>
+    </div>`).join('');
+}
+
+// ── Init ──────────────────────────────────────────────────
+loadTrades();
+renderAll();
+</script>
+</body>
+</html>
